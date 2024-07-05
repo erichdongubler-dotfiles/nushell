@@ -2,7 +2,7 @@ use std/log
 
 use (path self './gh.nu') [GH_IDENT_RE, GH_OWNER_AND_REPO_RE]
 
-const EFFECTIVE_WC_REVSET = "heads(@- | present(@ ~ empty()))"
+const EFFECTIVE_WC_REVSET = "heads(@- | present(@ ~ empty() ~ description('')))"
 
 export def "advance" [
   bookmark: string@"nu-complete jj bookmark list"
@@ -179,7 +179,8 @@ export def "fixup" [
 
 # Run `gh pr view …` and `git fetch …` to create a branch locally for `pr_ish`.
 export def "gh pr checkout" [
-  pr_ish: string,
+  # TODO: check this
+  pr_ish: oneof<string, nothing> = null,
   --repo: oneof<string, nothing> = null,
   --force, # Whether the local copy of the PR's branch should be overwritten.
 ] {
@@ -231,7 +232,8 @@ export def "gh pr checkout" [
 }
 
 export def "gh pr push" [
-  pr_ish: string,
+  # TODO: check this
+  pr_ish: oneof<string, nothing> = null,
   --repo: oneof<string, nothing> = null,
 ] {
   use std/log [] # set up `log` cmd. state
@@ -365,6 +367,7 @@ export def "peel" [
 
 export def "promote" [
   --revisions(-r): string = (["immutable()..(" $EFFECTIVE_WC_REVSET ")"] | str join),
+  --after-common-linear-root=true,
 ] {
   let straggler_revset = ([
     "roots(reachable(" $revisions ", mutable()) ~ (immutable()..(" $revisions ")))"
@@ -373,13 +376,106 @@ export def "promote" [
   jj rebase --source $straggler_revset --after $"heads\(($revisions)\)"
 }
 
-# Creates a new revert of either `@` (if not empty) or `@-`.
-export def "reversi" [] {
-  if not (wc-is-empty) {
-    jj new
+const REVERSI_SQUASH_EXPECTED_VALUES = ["neither" "start" "end" "both"]
+
+# Creates a new revert of either `@` (if not empty) or `@-`, optionally rebasing siblings of the
+# reverted change on top of the reversion.
+export def "reversi" [
+  --rebase-revisions: oneof<nothing, string> = null,
+  # Choose revisions to automatically rebase onto the reversed change.
+  # TODO: Completion?
+  --squash: string@$REVERSI_SQUASH_EXPECTED_VALUES = "both",
+  # How to handle squashing of the start change and its reversed end.
+] {
+  use std/log [] # set up `log` cmd. state
+
+  mut squash_start = false
+  mut squash_end = false
+  match $squash {
+    "neither" => {}
+    "start" => {
+      $squash_start = true
+    }
+    "end" => {
+      $squash_end = true
+    }
+    "both" => {
+      $squash_start = true
+      $squash_end = true
+    }
+    $other => {
+      error make {
+        msg: ([
+          $"expected one of ($REVERSI_SQUASH_EXPECTED_VALUES | to nuon) for `--squash`, "
+          $"got ($squash | to nuon)"
+        ] | str join)
+        labels: [{
+          span: (metadata $squash).span
+          text: ''
+        }]
+      }
+    }
   }
-  jj revert --revisions '@-' --before '@'
-  jj describe '@-' --message ''
+
+  let resolve_revset_change_ids = {|revset|
+    (
+      jj log
+        --quiet
+        --ignore-working-copy
+        --no-integrate-operation
+        --revision $revset
+        --template 'json(change_id) ++ "\n"'
+        --no-graph
+    ) | from json --objects
+  }
+
+  let nonempty_wc_or_parents_revset = 'exactly(heads((@ | @-) ~ (@ & empty() & description(""))), 1)'
+  let change_to_revert = do $resolve_revset_change_ids $nonempty_wc_or_parents_revset
+    | first --strict
+  # let nonempty_wc_or_parents_revset = 'heads((@ | @-) ~ (@ & empty() & description("")))'
+  # let nonempty_wc_or_parents = do $resolve_revset_change_ids $nonempty_wc_or_parents_revset
+  # let change_to_revert = if ($nonempty_wc_or_parents | length) == 1 {
+  #   $nonempty_wc_or_parents | first --strict
+  # } else {
+  #   error make {
+  #     msg: ([
+  #       $"revset `($nonempty_wc_or_parents_revset)` "
+  #       "resolves to more than one change, which doesn't make sense"
+  #     ] | str join)
+  #   }
+  # }
+
+  # NOTE: Resolve a user-specified `--rebase-revisions` before we do something that might change
+  # the meaning of short change IDs.
+  let rebase_revisions = $rebase_revisions | default {
+    let make_siblings_revset = { $"($in)-+ ~ ($in)" }
+    $nonempty_wc_or_parents_revset | do $make_siblings_revset
+  }
+  let resolved_rebase_revisions = do $resolve_revset_change_ids $rebase_revisions
+  log info $"rebasing ($resolved_rebase_revisions | to nuon --no-commas)"
+
+  jj new --quiet $change_to_revert
+
+  jj revert --quiet --revisions $change_to_revert --before '@'
+  jj describe --quiet '@-' --message ''
+
+  (
+    jj rebase
+      --quiet
+      --source ($resolved_rebase_revisions | str join ' | ')
+      --onto '@-'
+  )
+
+  if $squash_start {
+    jj squash --quiet --revision '@--'
+  }
+
+  if $squash_end {
+    jj abandon --quiet --restore-descendants '@-'
+    jj abandon --quiet '@' # …because `--restore-descendants` changed it.
+  }
+
+  # TODO: diagnostic output?
 }
 
 # Rebases the specified revisions to be parents `@` and children of the first immutable commits in
@@ -537,7 +633,7 @@ export def "workspace create" --env --wrapped [
 }
 
 def "workspace roots" [
-]: nothing -> record<cwd_workspace: record<name: string, root: directory>, items: table<name: string, root: directory>> {
+]: nothing -> record<cwd_workspace: record<name: string, root: directory>, items: table<name: string, root: oneof<nothing, directory>>> {
   let root = jj workspace root
   let workspace_list = jj workspace list --template 'json({"name" => name, "root" => root}) ++ "\n"'
     | from json --objects
@@ -554,6 +650,42 @@ def "workspace roots" [
     }
     items: $workspace_list
   }
+}
+
+export def "workspace fix-root-path" [
+] {
+  use std/assert
+  use std/log
+
+  try {
+    log info "attempting to get the root path for the `default` workspace …"
+    jj workspace root --name default
+    log info "no problematic root path found for `default`"
+    exit 1
+  } catch {
+    log debug "problematic root path found, proceeding"
+  }
+
+  log debug "confirming we're in the `default` workspace…"
+  let workspace_roots = workspace roots
+  let cwd_workspace = $workspace_roots.cwd_workspace
+  if $cwd_workspace.name != 'default' {
+    error make --unspanned {
+      msg: 'CWD not currently in the `default` repo, bailing'
+    }
+  }
+  log debug "confirmed we're in the `default` workspace"
+  let default_workspace_entry = $workspace_roots.items | where name == 'default' | first --strict
+  assert ($default_workspace_entry.root == '' or $default_workspace_entry.root == null) "the `default` workspace has a recorded `root` already, bailing"
+  assert ($cwd_workspace.root != null) ""
+
+  let index_file_path = '.jj/repo/workspace_store/index'
+  log debug $"writing fix to `default` workspace's `($index_file_path)`…"
+  cd $cwd_workspace.root
+  mkdir ($index_file_path | path dirname)
+  "\x0a\x11\x0a\x07default\x12\x06../../" o>> $index_file_path
+
+  log info $"wrote fix to: ($index_file_path | path expand)"
 }
 
 # Push new (randomized) bookmark(s) for heads of the provided revisions.

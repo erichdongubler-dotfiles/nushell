@@ -30,6 +30,7 @@ export def init-os-env []: nothing -> record {
       '~/.cargo/bin'
       '~/.volta/bin'
       '~/AppData/Local/pnpm/bin'
+      '~/AppData/Local/Programs/Meld'
     ]
     _ => []
   }
@@ -43,7 +44,6 @@ export def init-os-env []: nothing -> record {
   }
 
   {
-    SHELL: $nu.current-exe
     PATH: $paths
   }
 }
