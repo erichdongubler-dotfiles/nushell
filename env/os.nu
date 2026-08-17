@@ -44,6 +44,7 @@ export def init-os-env []: nothing -> record {
   }
 
   {
+    MOZ_SKIP_PATH_PERFORMANCE_CHECK: 1
     PATH: $paths
   }
 }
