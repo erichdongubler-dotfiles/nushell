@@ -365,6 +365,7 @@ export def "peel" [
 
 export def "promote" [
   --revisions(-r): string = (["immutable()..(" $EFFECTIVE_WC_REVSET ")"] | str join),
+  --after-common-linear-root=true,
 ] {
   let straggler_revset = ([
     "roots(reachable(" $revisions ", mutable()) ~ (immutable()..(" $revisions ")))"
