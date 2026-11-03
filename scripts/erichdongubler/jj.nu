@@ -630,7 +630,7 @@ export def "workspace create" --env --wrapped [
 }
 
 def "workspace roots" [
-]: nothing -> record<cwd_workspace: record<name: string, root: directory>, items: table<name: string, root: directory>> {
+]: nothing -> record<cwd_workspace: record<name: string, root: directory>, items: table<name: string, root: oneof<nothing, directory>>> {
   let root = jj workspace root
   let workspace_list = jj workspace list --template 'json({"name" => name, "root" => root}) ++ "\n"'
     | from json --objects
@@ -647,6 +647,42 @@ def "workspace roots" [
     }
     items: $workspace_list
   }
+}
+
+export def "workspace fix-root-path" [
+] {
+  use std/assert
+  use std/log
+
+  try {
+    log info "attempting to get the root path for the `default` workspace …"
+    jj workspace root --name default
+    log info "no problematic root path found for `default`"
+    exit 1
+  } catch {
+    log debug "problematic root path found, proceeding"
+  }
+
+  log debug "confirming we're in the `default` workspace…"
+  let workspace_roots = workspace roots
+  let cwd_workspace = $workspace_roots.cwd_workspace
+  if $cwd_workspace.name != 'default' {
+    error make --unspanned {
+      msg: 'CWD not currently in the `default` repo, bailing'
+    }
+  }
+  log debug "confirmed we're in the `default` workspace"
+  let default_workspace_entry = $workspace_roots.items | where name == 'default' | first --strict
+  assert ($default_workspace_entry.root == '' or $default_workspace_entry.root == null) "the `default` workspace has a recorded `root` already, bailing"
+  assert ($cwd_workspace.root != null) ""
+
+  let index_file_path = '.jj/repo/workspace_store/index'
+  log debug $"writing fix to `default` workspace's `($index_file_path)`…"
+  cd $cwd_workspace.root
+  mkdir ($index_file_path | path dirname)
+  "\x0a\x11\x0a\x07default\x12\x06../../" o>> $index_file_path
+
+  log info $"wrote fix to: ($index_file_path | path expand)"
 }
 
 # Push new (randomized) bookmark(s) for heads of the provided revisions.
