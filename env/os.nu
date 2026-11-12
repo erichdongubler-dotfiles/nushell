@@ -43,7 +43,6 @@ export def init-os-env []: nothing -> record {
   }
 
   {
-    SHELL: $nu.current-exe
     PATH: $paths
   }
 }
