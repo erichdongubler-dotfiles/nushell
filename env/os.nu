@@ -54,7 +54,6 @@ export def init-os-env []: nothing -> record<set: record, remove: list<string>> 
 
   let env_vars = {
     EDITOR?: $found_editor,
-    SHELL: $nu.current-exe
     PATH: $paths
   }
 
