@@ -44,6 +44,7 @@ export def init-os-env []: nothing -> record {
   }
 
   {
+    MACH_TRY_REMOTE: 'git@github.com:mozilla-firefox/firefox-dev.git'
     MOZ_SKIP_PATH_PERFORMANCE_CHECK: 1
     PATH: $paths
   }
