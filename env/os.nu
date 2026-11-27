@@ -57,6 +57,7 @@ export def init-os-env []: nothing -> record<set: record, remove: list<string>> 
 
   let env_vars = {
     EDITOR: ($found_editor | default 'nvim'),
+    MACH_TRY_REMOTE: 'git@github.com:mozilla-firefox/firefox-dev.git'
     MOZ_SKIP_PATH_PERFORMANCE_CHECK: 1
     PATH: $paths
   }
