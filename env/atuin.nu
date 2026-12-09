@@ -42,7 +42,8 @@ $env.config = (
 )
 '#
 
-# Creates an `atuin-init.nu` autoload file via `atuin init …`.
+# Creates an `atuin-init.nu` autoload file via `atuin init …` and some adjustment for Erich's
+# preferences.
 export def init-atuin [] {
 	let init_path = $nu.user-autoload-dirs.0 | path join atuin-init.nu
 
