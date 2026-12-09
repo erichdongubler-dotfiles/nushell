@@ -51,6 +51,21 @@ export def init-atuin [] {
 		return
 	}
 
-	atuin init nu --disable-up-arrow | save --force $init_path
-	echo $ctrl_b_handler | save --append $init_path
+	let upstream_init = atuin init nu --disable-up-arrow
+	try {
+		[
+			$upstream_init
+			$ctrl_b_handler
+		] | str join "\n" | save --force $init_path
+	} catch {|e|
+		# Welp, can't do the replacements, but we can write the OG script. Ugh.
+		# NOTE: We don't catch any replacements here in `ctrl_b_handler`.
+		# NOTE: We don't actually catch _anything_ yet, but that's coming.
+		echo $upstream_init | save --force $init_path
+		let msg = "failed to modify init script from `atuin`"
+		error make {
+			msg: $msg
+			inner: [$e.details]
+		}
+	}
 }
