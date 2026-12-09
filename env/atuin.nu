@@ -68,7 +68,13 @@ export def init-atuin [] {
 		# Welp, can't do the replacements, but we can write the OG script. Ugh.
 		# NOTE: We don't catch any replacements here in `ctrl_b_handler`.
 		echo $upstream_init | save --force $init_path
-		let msg = "failed to modify init script from `atuin`"
+		mut msg = "failed to modify init script from `atuin`"
+		let atuin_version = try {
+			^atuin --version
+		}
+		if $atuin_version != null {
+			$msg = $msg + $" \(version ($atuin_version | to nuon)\)"
+		}
 		error make {
 			msg: $msg
 			inner: [$e.details]
