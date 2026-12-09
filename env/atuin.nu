@@ -1,18 +1,18 @@
 const self_path = path self
 
-export def must_replace [what: string, find: string, replace: string] {
+export def must_replace [what: string, find: string, replace: string, --count: int = 1] {
 	let original = $in
-	let replaced = $original | str replace $find $replace
-	if $replaced == $original {
+	let found = ($original | split row $find | length) - 1
+	if $found != $count {
 		error make {
-			msg: $'failed to replace string in ($what)'
+			msg: $'expected ($count) occurrences of text in ($what), found ($found)'
 			label: {
-				text: 'unable to find this text'
+				text: 'searched for this text'
 				span: (metadata $find).span
 			}
 		}
 	}
-	$replaced
+	$original | str replace --all $find $replace
 }
 
 # NOTE: See below for how we expose `must_replace` in this snippet.
