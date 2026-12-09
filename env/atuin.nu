@@ -56,7 +56,7 @@ export def init-atuin [] {
 		[
 			$upstream_init
 			$ctrl_b_handler
-		] | str join "\n" | save --force $init_path
+		] | str join "\n\n" | save --force $init_path
 	} catch {|e|
 		# Welp, can't do the replacements, but we can write the OG script. Ugh.
 		# NOTE: We don't catch any replacements here in `ctrl_b_handler`.
