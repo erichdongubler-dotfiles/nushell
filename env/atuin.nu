@@ -1,5 +1,9 @@
 const self_path = path self
 
+# The last `atuin` version known to work with the `must_replace` calls in this file (including those
+# in `ctrl_b_handler`). Update this whenever those replacements change.
+const KNOWN_GOOD_ATUIN_VERSION = '18.27.0'
+
 export def must_replace [what: string, find: string, replace: string, --count: int = 1] {
   let original = $in
   let found = ($original | split row $find | length) - 1
@@ -69,20 +73,22 @@ export def init-atuin [] {
     # Welp, can't do the replacements, but we can write the OG script. Ugh.
     # NOTE: We don't catch any replacements here in `ctrl_b_handler`.
     echo $upstream_init | save --force $init_path
-    mut msg = "failed to modify init script from `atuin`"
     let atuin_version = try {
       ^atuin --version
     }
-    if $atuin_version != null {
-      $msg = $msg + $" \(version ($atuin_version | to nuon)\)"
-    }
-    error make {
-      msg: $msg
-      label: {
-        text: 'failed to modify output of this'
-        span: (metadata $upstream_init).span
-      }
-      inner: [$e.details]
-    }
+    # NOTE: Read this outside of any closure; inside one, `metadata` reports the span of the
+    # captured variable's reference instead.
+    let upstream_init_span = (metadata $upstream_init).span
+    # NOTE: Extend the replacement's own diagnostic, rather than wrapping it in `inner`, since
+    # nested `inner` errors get rendered as flat siblings.
+    error make (
+      $e.details
+        | update msg { $'failed to modify init script from `atuin`: ($in)' }
+        | update labels { append {text: 'failed to modify output of this', span: $upstream_init_span} }
+        | update help {
+          let installed = if $atuin_version != null { $atuin_version | to nuon } else { 'unknown' }
+          $'replacements last known to work with `atuin` ($KNOWN_GOOD_ATUIN_VERSION); `atuin --version` reports ($installed)'
+        }
+    )
   }
 }
