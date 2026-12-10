@@ -78,6 +78,10 @@ export def init-atuin [] {
     }
     error make {
       msg: $msg
+      label: {
+        text: 'failed to modify output of this'
+        span: (metadata $upstream_init).span
+      }
       inner: [$e.details]
     }
   }
