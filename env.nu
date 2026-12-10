@@ -7,22 +7,22 @@ init-os-env | load-env
 hide init-os-env
 
 let init_jobs = [
-	{
-		use $ENV_DIR atuin init-atuin
-		init-atuin
-	}
-	{
-		use $ENV_DIR zoxide init-zoxide
-		init-zoxide
-	}
-	{
-		use $ENV_DIR starship init-starship
-		init-starship
-	}
-	{
-		use $ENV_DIR starship gen-completions-starship
-		gen-completions-starship
-	}
+  {
+    use $ENV_DIR atuin init-atuin
+    init-atuin
+  }
+  {
+    use $ENV_DIR zoxide init-zoxide
+    init-zoxide
+  }
+  {
+    use $ENV_DIR starship init-starship
+    init-starship
+  }
+  {
+    use $ENV_DIR starship gen-completions-starship
+    gen-completions-starship
+  }
 ]
 $init_jobs
   | par-each --threads ($init_jobs | length) { do $in }

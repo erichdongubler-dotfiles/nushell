@@ -16,27 +16,27 @@ const ZOXIDE_DEF_PATTERN = '(?m)^((?:export )?def --env --wrapped __zoxide_zi?\b
 # Nushell 0.116.0 (2026-09-26), so it is unrelated to this; its effect is to
 # complete subdirectories of the cwd, which cannot reach the database at all.
 export def init-zoxide [] {
-	let init_path = $nu.user-autoload-dirs.0 | path join zoxide-init.nu
+  let init_path = $nu.user-autoload-dirs.0 | path join zoxide-init.nu
 
-	# NOTE: Autoload tolerates a missing file, so no stub is needed here.
-	if (which zoxide | is-empty) {
-		rm --force $init_path
-		return
-	}
+  # NOTE: Autoload tolerates a missing file, so no stub is needed here.
+  if (which zoxide | is-empty) {
+    rm --force $init_path
+    return
+  }
 
-	let init = (
-		zoxide init nushell --hook prompt
-			| str replace --all --regex $ZOXIDE_DEF_PATTERN "@complete external\n$1"
-	)
+  let init = (
+    zoxide init nushell --hook prompt
+      | str replace --all --regex $ZOXIDE_DEF_PATTERN "@complete external\n$1"
+  )
 
-	# Catch zoxide's template drifting out from under the pattern. Losing the
-	# attribute costs only completion, which nothing else would flag.
-	let injected = $init | lines | where { $in == '@complete external' } | length
-	if $injected != 2 {
-		error make --unspanned {
-			msg: $"expected to annotate 2 `__zoxide_z*` definitions in `zoxide init nushell` output, annotated ($injected); its Nushell template has changed"
-		}
-	}
+  # Catch zoxide's template drifting out from under the pattern. Losing the
+  # attribute costs only completion, which nothing else would flag.
+  let injected = $init | lines | where { $in == '@complete external' } | length
+  if $injected != 2 {
+    error make --unspanned {
+      msg: $"expected to annotate 2 `__zoxide_z*` definitions in `zoxide init nushell` output, annotated ($injected); its Nushell template has changed"
+    }
+  }
 
-	$init | save --force $init_path
+  $init | save --force $init_path
 }
