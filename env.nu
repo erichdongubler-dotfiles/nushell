@@ -24,11 +24,27 @@ let init_jobs = [
     gen-completions-starship
   }
 ]
-$init_jobs
-  | par-each --threads ($init_jobs | length) { do $in }
+# NOTE: Catch errors inside each job, so that one failing job doesn't discard the others' env. vars.
+# (`par-each` would otherwise yield the error as an `error` _value_, which gets raised as soon as
+# it's consumed, while other jobs might still be running.)
+let init_results = $init_jobs
+  | par-each --threads ($init_jobs | length) {|job|
+    try { {env: (do $job)} } catch {|e| {error: {details: $e.details, span: (metadata $job).span}} }
+  }
+$init_results
+  | get --optional env
+  | compact
   | reduce --fold {} {|env_vars, acc| $acc | merge $env_vars }
   | reject --optional PWD
   | load-env
+let init_errors = $init_results | get --optional error | compact
+if ($init_errors | is-not-empty) {
+  error make {
+    msg: $'($init_errors | length) of ($init_jobs | length) init jobs failed'
+    labels: ($init_errors | each {|e| {text: 'this job failed', span: $e.span} })
+    inner: ($init_errors | get details)
+  }
+}
 
 export const SCRIPTS_DIR = ($nu.config-path | path dirname | path join scripts)
 # NOTE: No need to `mkdir` or `touch …/mod.nu` here, since this should be created by my dotfiles
