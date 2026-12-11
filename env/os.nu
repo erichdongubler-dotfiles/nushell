@@ -30,6 +30,7 @@ export def init-os-env []: nothing -> record {
       '~/.cargo/bin'
       '~/.volta/bin'
       '~/AppData/Local/pnpm/bin'
+      '~/AppData/Local/Programs/Meld'
     ]
     _ => []
   }
