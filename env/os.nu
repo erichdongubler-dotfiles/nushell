@@ -59,10 +59,14 @@ export def init-os-env []: nothing -> record<set: record, remove: list<string>> 
     PATH: $paths
   }
 
-  systemctl-session-env-diff | update set { reject --optional PWD | merge $env_vars }
+  systemctl-session-env-diff --set-editor $found_editor | update set {
+    reject --optional PWD | merge $env_vars
+  }
 }
 
-def systemctl-session-env-diff []: nothing -> record<set: record, remove: list<string>> {
+def systemctl-session-env-diff [
+  --set-editor: oneof<path, nothing> = null,
+]: nothing -> record<set: record, remove: list<string>> {
   if $nu.os-info.name != "linux" or (which systemctl | is-empty) {
     return { set: {} remove: [] }
   }
@@ -98,7 +102,16 @@ def systemctl-session-env-diff []: nothing -> record<set: record, remove: list<s
       }
     }
     | reduce --fold {} {|it, acc| $acc | insert $it.key $it.value }
-    | reject --optional EDITOR
+
+  if $set_editor != null and $env_vars.EDITOR? != $set_editor {
+    print --stderr ([
+      $"warning: user `systemctl` environment didn't match, setting it to match"
+      $"  expected: ($set_editor | to nuon)"
+      $"  actual: ($env_vars.EDITOR | to nuon)"
+    ] | str join "\n")
+    systemctl --user set-environment $'EDITOR=($set_editor)'
+  }
+  let env_vars = $env_vars | reject EDITOR?
 
   const MUST_BE_REMOVED_IF_NOT_REPLACED = [
     DISPLAY
