@@ -1,4 +1,4 @@
-export def init-os-env []: nothing -> record {
+export def init-os-env []: nothing -> record<set: record, remove: list<string>> {
   use std
 
   let paths = match $nu.os-info.name {
@@ -42,8 +42,13 @@ export def init-os-env []: nothing -> record {
     }
   }
 
-  {
+  let env_vars = {
     SHELL: $nu.current-exe
     PATH: $paths
+  }
+
+  {
+    set: $env_vars
+    remove: []
   }
 }

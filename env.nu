@@ -3,7 +3,9 @@ $env.EDITOR = "nvim"
 export const ENV_DIR = path self './env/mod.nu'
 
 use $ENV_DIR os init-os-env
-init-os-env | load-env
+let os_env_diff = init-os-env
+$os_env_diff.set | load-env
+$os_env_diff.remove | hide-env
 hide init-os-env
 
 let init_jobs = [
