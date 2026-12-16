@@ -1,5 +1,3 @@
-$env.EDITOR = "nvim"
-
 export const ENV_DIR = path self './env/mod.nu'
 
 use $ENV_DIR os init-os-env

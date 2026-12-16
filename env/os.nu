@@ -42,7 +42,18 @@ export def init-os-env []: nothing -> record<set: record, remove: list<string>> 
     }
   }
 
+  let found_editor = which ...[
+    'nvim'
+    'vim'
+    'vi'
+    'msedit'
+  ] | first | get path
+  if ($found_editor | path basename) != 'nvim' {
+    print --stderr $"warning: `EDITOR` is not `nvim`; setting to ($found_editor | to nuon)"
+  }
+
   let env_vars = {
+    EDITOR?: $found_editor,
     SHELL: $nu.current-exe
     PATH: $paths
   }
