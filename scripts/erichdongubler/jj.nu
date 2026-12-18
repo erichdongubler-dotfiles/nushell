@@ -141,6 +141,7 @@ export def "bookmark resolve" [
   '
   let conflicted_bookmarks_with_single_visible_added_target = (
     jj bookmark list --conflicted --quiet --template $template
+      | lines
       | parse '{bookmark} {commit}'
   )
   for entry in $conflicted_bookmarks_with_single_visible_added_target {
