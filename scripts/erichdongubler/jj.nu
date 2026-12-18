@@ -148,6 +148,8 @@ export def "bookmark resolve" [
   }
 }
 
+export alias "b resolve" = bookmark resolve
+
 # An instrumented `commit` that auto-populates the first line with an autosquash-compatible message.
 #
 # NOTE: Like with most tooling, no effort is made to determine that the fixup commit applies
