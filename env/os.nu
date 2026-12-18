@@ -50,7 +50,7 @@ export def init-os-env []: nothing -> record<set: record, remove: list<string>> 
       'msedit'
     ] | first | get path
   }
-  if ($found_editor | path basename) != 'nvim' {
+  if ($found_editor | path basename) not-in ['nvim' 'nvim.exe'] {
     print --stderr $"warning: `EDITOR` is not `nvim`; setting to ($found_editor | to nuon)"
   }
 
