@@ -1,5 +1,6 @@
 use $SCRIPTS_DIR erichdongubler theme sublime_monokai
 
+$env.config.auto_pairs.enable = true
 $env.config.bracketed_paste = true
 $env.config.color_config = (sublime_monokai dark-theme)
 $env.config.completions.algorithm = "prefix"
