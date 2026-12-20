@@ -1,9 +1,9 @@
 export const ENV_DIR = path self './env/mod.nu'
 
 use $ENV_DIR os init-os-env
-let os_env_diff = init-os-env
-$os_env_diff.set | load-env
-hide-env --ignore-errors ...$os_env_diff.remove
+let { $set, $remove } = init-os-env
+$set | load-env
+hide-env --ignore-errors ...$remove
 hide init-os-env
 
 let init_jobs = [
