@@ -29,7 +29,18 @@ let init_jobs = [
 # it's consumed, while other jobs might still be running.)
 let init_results = $init_jobs
   | par-each --threads ($init_jobs | length) {|job|
-    try { {env: (do $job)} } catch {|e| {error: {details: $e.details, span: (metadata $job).span}} }
+    try {
+      {
+        env: (do $job)
+      }
+    } catch {|e|
+      {
+        error: {
+          details: $e.details
+          span: (metadata $job).span
+        }
+      }
+    }
   }
 $init_results
   | get --optional env
@@ -41,7 +52,7 @@ let init_errors = $init_results | get --optional error | compact
 if ($init_errors | is-not-empty) {
   error make {
     msg: $'($init_errors | length) of ($init_jobs | length) init jobs failed'
-    labels: ($init_errors | each {|e| {text: 'this job failed', span: $e.span} })
+    labels: ($init_errors | each {|e| { text: 'this job failed', span: $e.span } })
     inner: ($init_errors | get details)
   }
 }
