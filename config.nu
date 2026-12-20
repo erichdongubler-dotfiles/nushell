@@ -237,4 +237,5 @@ $env.config.prompt.indicator = $env.PROMPT_INDICATOR
 $env.config.prompt.multiline = $env.PROMPT_MULTILINE_INDICATOR
 $env.config.prompt.vi_insert = ""
 $env.config.prompt.vi_normal = ""
+$env.config.prompt.vi_visual = ""
 hide-env PROMPT_COMMAND PROMPT_COMMAND_RIGHT PROMPT_INDICATOR PROMPT_MULTILINE_INDICATOR
