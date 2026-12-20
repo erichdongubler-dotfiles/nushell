@@ -224,10 +224,17 @@ use std/clip
 use $ENV_DIR starship STARSHIP_INIT_PATH
 use $STARSHIP_INIT_PATH
 hide STARSHIP_INIT_PATH
-let old_prompt = $env.PROMPT_COMMAND
-$env.PROMPT_COMMAND = {
+# NOTE: As of Starship 1.28.1, `starship` still sets the deprecated `PROMPT_*` variables. This would
+# override `$env.config.prompt` below. Move them over, so everything prompt-related is configured in
+# one place.
+let starship_left = $env.PROMPT_COMMAND
+$env.config.prompt.left = {
   print --no-newline $'(ansi esc)]9;9;('.' | path expand)(ansi esc)\'
-  do $old_prompt
+  do $starship_left
 }
-$env.PROMPT_INDICATOR_VI_INSERT = { "" }
-$env.PROMPT_INDICATOR_VI_NORMAL = { "" }
+$env.config.prompt.right = $env.PROMPT_COMMAND_RIGHT
+$env.config.prompt.indicator = $env.PROMPT_INDICATOR
+$env.config.prompt.multiline = $env.PROMPT_MULTILINE_INDICATOR
+$env.config.prompt.vi_insert = ""
+$env.config.prompt.vi_normal = ""
+hide-env PROMPT_COMMAND PROMPT_COMMAND_RIGHT PROMPT_INDICATOR PROMPT_MULTILINE_INDICATOR
