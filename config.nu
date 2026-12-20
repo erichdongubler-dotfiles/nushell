@@ -27,6 +27,7 @@ $env.config.history.isolation = true
 $env.config.history.max_size = 10_000
 $env.config.rm.always_trash = false
 $env.config.shell_integration.osc133 = false # needed to avoid newlines on each keystroke: <https://github.com/nushell/nushell/issues/5585>
+$env.config.shell_integration.osc9_9 = true
 $env.config.show_banner = false
 
 # NOTE: Assigning a list to `menus` or `keybindings` replaces Nushell's defaults wholesale, so
@@ -227,11 +228,7 @@ hide STARSHIP_INIT_PATH
 # NOTE: As of Starship 1.28.1, `starship` still sets the deprecated `PROMPT_*` variables. This would
 # override `$env.config.prompt` below. Move them over, so everything prompt-related is configured in
 # one place.
-let starship_left = $env.PROMPT_COMMAND
-$env.config.prompt.left = {
-  print --no-newline $'(ansi esc)]9;9;('.' | path expand)(ansi esc)\'
-  do $starship_left
-}
+$env.config.prompt.left = $env.PROMPT_COMMAND
 $env.config.prompt.right = $env.PROMPT_COMMAND_RIGHT
 $env.config.prompt.indicator = $env.PROMPT_INDICATOR
 $env.config.prompt.multiline = $env.PROMPT_MULTILINE_INDICATOR
