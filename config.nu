@@ -228,4 +228,4 @@ hide STARSHIP_INIT_PATH
 $env.config.prompt.vi_insert = ""
 $env.config.prompt.vi_normal = ""
 $env.config.prompt.vi_visual = ""
-hide-env PROMPT_COMMAND PROMPT_COMMAND_RIGHT PROMPT_INDICATOR PROMPT_MULTILINE_INDICATOR
+
