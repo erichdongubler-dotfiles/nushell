@@ -197,13 +197,14 @@ export def "gh pr checkout" [
     GIT_DIR: (jj git root)
   }
 
-  let pr_view = (
-    gh pr view
-      --json headRepositoryOwner,headRepository,headRefName,headRefOid
-      $pr_ish
-      ...$args
-  )
-  if $env.LAST_EXIT_CODE != 0 {
+  let pr_view = try {
+    (
+      gh pr view
+        --json headRepositoryOwner,headRepository,headRefName,headRefOid
+        $pr_ish
+        ...$args
+    )
+  } catch {
     error make --unspanned {
       msg: "failed to fetch pull request metadata; maybe the ref. or auth. are incorrect?"
     }
@@ -248,13 +249,14 @@ export def "gh pr push" [
     GIT_DIR: (jj git root)
   }
 
-  let pr_view = (
-    gh pr view
-      --json headRepositoryOwner,headRepository,headRefName
-      $pr_ish
-      ...$args
-  )
-  if $env.LAST_EXIT_CODE != 0 {
+  let pr_view = try {
+    (
+      gh pr view
+        --json headRepositoryOwner,headRepository,headRefName
+        $pr_ish
+        ...$args
+    )
+  } catch {
     error make --unspanned {
       msg: "failed to fetch pull request metadata; maybe the ref. or auth. are incorrect?"
     }
